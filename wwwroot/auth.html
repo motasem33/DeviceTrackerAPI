@@ -1,0 +1,236 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>PulseNet | نظام المراقبة الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-group:focus-within label {
+            color: #3b82f6;
+            transform: translateY(-2px);
+        }
+
+        .btn-gradient {
+            background: linear-gradient(90deg, #2563eb, #7c3aed);
+            transition: all 0.3s ease;
+        }
+
+            .btn-gradient:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.5);
+            }
+
+        .eye-icon {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+            .eye-icon:hover {
+                color: #3b82f6;
+            }
+
+        /* حركة نبض للشعار */
+        .logo-pulse {
+            animation: logo-glow 2s infinite alternate;
+        }
+
+        @keyframes logo-glow {
+            from {
+                filter: drop-shadow(0 0 2px #3b82f6);
+            }
+
+            to {
+                filter: drop-shadow(0 0 15px #60a5fa);
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="fixed top-0 left-0 w-96 h-96 bg-blue-600/20 rounded-full blur-[120px] -z-10"></div>
+    <div class="fixed bottom-0 right-0 w-96 h-96 bg-purple-600/20 rounded-full blur-[120px] -z-10"></div>
+
+    <div id="authBox" class="w-full max-w-lg glass-card rounded-[2rem] p-8 md:p-12 animate__animated animate__fadeInUp">
+
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-blue-600/10 rounded-3xl mb-4 logo-pulse">
+                <i class="fas fa-satellite-dish text-4xl text-blue-500"></i>
+            </div>
+            <h1 id="mainTitle" class="text-3xl font-extrabold text-white mb-2">مرحباً بك في PulseNet</h1>
+            <p id="mainSubtitle" class="text-gray-400">سجل دخولك لإدارة أجهزة الشبكة بكل سهولة</p>
+        </div>
+
+        <form id="authForm" class="space-y-5">
+            <div id="nameFields" class="grid grid-cols-2 gap-4 hidden">
+                <div class="input-group">
+                    <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">الاسم الأول</label>
+                    <input type="text" id="firstName" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all">
+                </div>
+                <div class="input-group">
+                    <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">اسم العائلة</label>
+                    <input type="text" id="lastName" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">البريد الإلكتروني</label>
+                <div class="relative">
+                    <i class="fas fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"></i>
+                    <input type="email" id="email" required class="w-full bg-white/5 border border-white/10 rounded-xl pl-4 pr-12 py-3 text-white focus:outline-none focus:border-blue-500 transition-all" placeholder="name@company.com">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">كلمة المرور</label>
+                <div class="relative">
+                    <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"></i>
+                    <input type="password" id="password" required class="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-12 py-3 text-white focus:outline-none focus:border-blue-500 transition-all">
+                    <i onclick="togglePass('password', this)" class="fas fa-eye eye-icon absolute right-4 top-1/2 -translate-y-1/2 text-gray-600"></i>
+                </div>
+            </div>
+
+            <div id="confirmPassGroup" class="input-group hidden">
+                <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">تأكيد كلمة المرور</label>
+                <div class="relative">
+                    <i class="fas fa-check-double absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"></i>
+                    <input type="password" id="confirmPassword" class="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-12 py-3 text-white focus:outline-none focus:border-blue-500 transition-all">
+                    <i onclick="togglePass('confirmPassword', this)" class="fas fa-eye eye-icon absolute right-4 top-1/2 -translate-y-1/2 text-gray-600"></i>
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full btn-gradient py-4 rounded-xl text-white font-bold text-lg mt-4 shadow-xl">
+                دخول النظام
+            </button>
+        </form>
+
+        <div class="mt-8 text-center">
+            <p id="toggleText" class="text-gray-500">
+                جديد على المنصة؟ <a href="javascript:void(0)" onclick="switchMode('register')" class="text-blue-400 font-bold hover:text-blue-300">إنشاء حساب</a>
+            </p>
+            <a href="javascript:void(0)" id="forgotBtn" onclick="switchMode('forgot')" class="inline-block mt-4 text-xs text-gray-600 hover:text-gray-400 transition-colors uppercase tracking-widest">نسيت كلمة السر؟</a>
+        </div>
+    </div>
+
+    <script>
+        let mode = 'login';
+
+        function togglePass(id, icon) {
+            const input = document.getElementById(id);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function switchMode(newMode) {
+            mode = newMode;
+            const box = document.getElementById('authBox');
+            box.classList.remove('animate__fadeInUp');
+            void box.offsetWidth;
+            box.classList.add('animate__fadeIn');
+
+            const nameFields = document.getElementById('nameFields');
+            const confirmPass = document.getElementById('confirmPassGroup');
+            const title = document.getElementById('mainTitle');
+            const subtitle = document.getElementById('mainSubtitle');
+            const submitBtn = document.getElementById('submitBtn');
+            const toggleText = document.getElementById('toggleText');
+            const forgotBtn = document.getElementById('forgotBtn');
+
+            if (mode === 'register') {
+                title.innerText = "انضم إلينا اليوم";
+                subtitle.innerText = "ابدأ بمراقبة أجهزة شركتك باحترافية";
+                nameFields.classList.remove('hidden');
+                confirmPass.classList.remove('hidden');
+                submitBtn.innerText = "تفعيل الحساب";
+                toggleText.innerHTML = 'لديك حساب؟ <a href="javascript:void(0)" onclick="switchMode(\'login\')" class="text-blue-400 font-bold">سجل دخولك</a>';
+                forgotBtn.classList.add('hidden');
+            } else if (mode === 'login') {
+                title.innerText = "PulseNet";
+                subtitle.innerText = "سجل دخولك لإدارة أجهزة الشبكة بكل سهولة";
+                nameFields.classList.add('hidden');
+                confirmPass.classList.add('hidden');
+                submitBtn.innerText = "دخول النظام";
+                toggleText.innerHTML = 'جديد على المنصة؟ <a href="javascript:void(0)" onclick="switchMode(\'register\')" class="text-blue-400 font-bold">إنشاء حساب</a>';
+                forgotBtn.classList.remove('hidden');
+            } else if (mode === 'forgot') {
+                title.innerText = "استعادة الوصول";
+                subtitle.innerText = "أدخل بريدك لإرسال تعليمات إعادة التعيين";
+                nameFields.classList.add('hidden');
+                confirmPass.classList.add('hidden');
+                submitBtn.innerText = "إرسال الطلب";
+                toggleText.innerHTML = '<a href="javascript:void(0)" onclick="switchMode(\'login\')" class="text-gray-400 hover:text-white transition-colors">العودة للدخول</a>';
+                forgotBtn.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('authForm').onsubmit = async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (mode === 'register' && password !== confirmPassword) {
+                alert("كلمات المرور غير متطابقة!");
+                return;
+            }
+
+            if (mode === 'forgot') {
+                alert("سيتم إرسال رابط الاستعادة إلى: " + email);
+                return;
+            }
+
+            const url = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
+            const payload = mode === 'register'
+                ? { firstName, lastName, email, password }
+                : { email, password };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message);
+                    if (mode === 'login') {
+                        window.location.href = "admin.html";
+                    } else {
+                        switchMode('login');
+                    }
+                } else {
+                    alert("فشل العملية: " + (result.message || "تأكد من البيانات"));
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                alert("خطأ في الاتصال بالسيرفر. تأكد أن الـ API يعمل.");
+            }
+        };
+    </script>
+</body>
+</html>

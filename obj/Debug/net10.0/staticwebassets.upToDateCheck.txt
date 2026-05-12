@@ -1,0 +1,4 @@
+wwwroot\admin.html
+wwwroot\auth.html
+C:\Users\User\Desktop\DeviceTrackerAPI\wwwroot\admin.html
+C:\Users\User\Desktop\DeviceTrackerAPI\wwwroot\auth.html

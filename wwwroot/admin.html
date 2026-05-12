@@ -1,0 +1,263 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>PulseNet | لوحة التحكم الذكية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #0f172a;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar {
+            height: 100vh;
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 260px;
+            z-index: 50;
+        }
+
+        .main-content {
+            margin-right: 260px;
+        }
+
+        .device-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+            .device-card:hover {
+                transform: translateY(-5px);
+                background: rgba(255, 255, 255, 0.07);
+            }
+
+        .status-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.5;
+            }
+
+            70% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(0.95);
+                opacity: 0.5;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar glass p-6 hidden lg:block">
+        <div class="flex items-center gap-3 mb-10">
+            <div class="p-2 bg-blue-600 rounded-lg"><i class="fas fa-network-wired"></i></div>
+            <h1 class="text-2xl font-bold tracking-tight">PulseNet</h1>
+        </div>
+        <nav class="space-y-4">
+            <a href="javascript:void(0)" onclick="showSection('dashboard')" id="btn-dashboard" class="nav-link flex items-center gap-3 p-3 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-600/30">
+                <i class="fas fa-th-large"></i> <span>الرئيسية</span>
+            </a>
+            <a href="javascript:void(0)" onclick="showSection('logs')" id="btn-logs" class="nav-link flex items-center gap-3 p-3 rounded-xl text-gray-400 hover:bg-white/5 transition-all">
+                <i class="fas fa-history"></i> <span>سجل الحركات</span>
+            </a>
+            <a href="javascript:void(0)" onclick="showSection('users')" id="btn-users" class="nav-link flex items-center gap-3 p-3 rounded-xl text-gray-400 hover:bg-white/5 transition-all">
+                <i class="fas fa-users-cog"></i> <span>المستخدمين</span>
+            </a>
+            <div class="pt-10">
+                <button onclick="logout()" class="flex items-center gap-3 p-3 w-full rounded-xl text-red-400 hover:bg-red-500/10 transition-all">
+                    <i class="fas fa-sign-out-alt"></i> <span>تسجيل الخروج</span>
+                </button>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content p-6 lg:p-10">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
+            <div>
+                <h2 id="welcomeUser" class="text-3xl font-bold text-white">مرحباً، معتصم 👋</h2>
+                <p id="pageSubtitle" class="text-gray-400 mt-1">إليك حالة الشبكة والأجهزة الـ 150 حالياً</p>
+            </div>
+            <div id="connBadge" class="px-4 py-2 rounded-full glass text-xs flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span> جاري الربط بالخادم...
+            </div>
+        </header>
+
+        <div id="dashboardSection">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+                <div class="glass p-6 rounded-3xl relative overflow-hidden">
+                    <i class="fas fa-laptop absolute -left-4 -bottom-4 text-7xl text-white/5"></i>
+                    <p class="text-gray-400 text-sm">إجمالي الأجهزة</p>
+                    <h3 id="totalCount" class="text-4xl font-bold mt-2">0</h3>
+                </div>
+                <div class="glass p-6 rounded-3xl border-r-4 border-green-500">
+                    <p class="text-gray-400 text-sm">أجهزة متصلة (Online)</p>
+                    <h3 id="onlineCount" class="text-4xl font-bold text-green-500 mt-2">0</h3>
+                </div>
+                <div class="glass p-6 rounded-3xl border-r-4 border-red-500">
+                    <p class="text-gray-400 text-sm">أجهزة منقطعة (Offline)</p>
+                    <h3 id="offlineCount" class="text-4xl font-bold text-red-500 mt-2">0</h3>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mb-6">
+                <h4 class="text-xl font-semibold">مراقبة الأجهزة</h4>
+                <div class="relative">
+                    <i class="fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                    <input type="text" placeholder="ابحث عن جهاز..." class="bg-white/5 border border-white/10 rounded-xl pr-12 pl-4 py-2 focus:outline-none focus:border-blue-500 text-sm">
+                </div>
+            </div>
+
+            <div id="devicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6"></div>
+        </div>
+
+        <div id="tableSection" class="hidden glass p-8 rounded-[2rem] overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-right">
+                    <thead id="tableHead" class="text-gray-400 border-b border-white/10 text-sm uppercase"></thead>
+                    <tbody id="tableBody" class="divide-y divide-white/5"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const apiBase = "https://localhost:7186";
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl(`${apiBase}/deviceHub`)
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("ReceiveStatus", (name, status) => { loadDevices(); });
+
+        async function start() {
+            try {
+                await connection.start();
+                document.getElementById("connBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500"></span> متصل لحظياً`;
+                loadDevices();
+            } catch (err) { setTimeout(start, 5000); }
+        }
+
+        async function loadDevices() {
+            const response = await fetch(`${apiBase}/api/Devices`);
+            const devices = await response.json();
+            renderDevices(devices);
+        }
+
+        function renderDevices(devices) {
+            const grid = document.getElementById("devicesGrid");
+            grid.innerHTML = "";
+            let online = 0;
+            devices.forEach(d => {
+                if (d.isOnline) online++;
+                grid.innerHTML += `
+                        <div class="glass p-5 rounded-[2rem] device-card relative overflow-hidden">
+                            <div class="flex justify-between items-center mb-4">
+                                <div class="p-3 rounded-2xl ${d.isOnline ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}"><i class="fas fa-desktop"></i></div>
+                                <span class="text-[10px] px-2 py-1 rounded-lg bg-white/5 text-gray-400 font-mono">${d.macAddress}</span>
+                            </div>
+                            <h5 class="font-bold text-lg mb-1">${d.name}</h5>
+                            <p class="text-xs text-gray-500 mb-4">${d.department} | IP: ${d.ipAddress}</p>
+                            <div class="flex justify-between items-center pt-4 border-t border-white/5">
+                                <span class="flex items-center gap-2 text-xs">
+                                    <span class="w-2 h-2 rounded-full ${d.isOnline ? 'bg-green-500 status-pulse' : 'bg-red-500'}"></span>
+                                    ${d.isOnline ? 'نشط الآن' : 'غير متصل'}
+                                </span>
+                                <span class="text-[10px] text-gray-600">${new Date(d.lastSeen).toLocaleTimeString('ar-EG')}</span>
+                            </div>
+                        </div>`;
+            });
+            document.getElementById("totalCount").innerText = devices.length;
+            document.getElementById("onlineCount").innerText = online;
+            document.getElementById("offlineCount").innerText = devices.length - online;
+        }
+
+        // دالة التبديل بين الأقسام وجلب بيانات الباك أند
+        async function showSection(section) {
+            const dashboard = document.getElementById('dashboardSection');
+            const tableSection = document.getElementById('tableSection');
+            const subtitle = document.getElementById('pageSubtitle');
+
+            // تحديث ستايل الروابط في السايدبار
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('bg-blue-600/20', 'text-blue-400', 'border', 'border-blue-600/30'));
+            document.getElementById('btn-' + section).classList.add('bg-blue-600/20', 'text-blue-400', 'border', 'border-blue-600/30');
+
+            if (section === 'dashboard') {
+                dashboard.classList.remove('hidden');
+                tableSection.classList.add('hidden');
+                subtitle.innerText = "إليك حالة الشبكة والأجهزة الـ 150 حالياً";
+                loadDevices();
+            } else if (section === 'logs') {
+                dashboard.classList.add('hidden');
+                tableSection.classList.remove('hidden');
+                subtitle.innerText = "سجل كامل لعمليات الدخول والخروج من الأجهزة";
+                await loadLogs();
+            } else if (section === 'users') {
+                dashboard.classList.add('hidden');
+                tableSection.classList.remove('hidden');
+                subtitle.innerText = "قائمة المدراء والمستخدمين المخولين للنظام";
+                await loadUsers();
+            }
+        }
+
+        async function loadLogs() {
+            const response = await fetch(`${apiBase}/api/Devices/logs`);
+            const logs = await response.json();
+            document.getElementById('tableHead').innerHTML = `<tr><th class="p-4 text-right">الجهاز</th><th class="p-4 text-right">الحركة</th><th class="p-4 text-right">التوقيت</th></tr>`;
+            document.getElementById('tableBody').innerHTML = logs.map(l => `
+                    <tr class="hover:bg-white/5 transition-all">
+                        <td class="p-4 font-bold">${l.deviceName}</td>
+                        <td class="p-4"><span class="px-3 py-1 rounded-lg text-xs ${l.action === 'Login' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}">${l.action}</span></td>
+                        <td class="p-4 text-gray-500">${new Date(l.timestamp).toLocaleString('ar-EG')}</td>
+                    </tr>`).join('');
+        }
+
+        async function loadUsers() {
+            const response = await fetch(`${apiBase}/api/Auth/all-users`);
+            const users = await response.json();
+            document.getElementById('tableHead').innerHTML = `<tr><th class="p-4 text-right">الاسم الكامل</th><th class="p-4 text-right">البريد</th><th class="p-4 text-right">تاريخ الانضمام</th></tr>`;
+            document.getElementById('tableBody').innerHTML = users.map(u => `
+                    <tr class="hover:bg-white/5 transition-all">
+                        <td class="p-4 font-bold text-blue-400">${u.fullName}</td>
+                        <td class="p-4 text-gray-300">${u.email}</td>
+                        <td class="p-4 text-gray-500">${new Date(u.createdAt).toLocaleDateString('ar-EG')}</td>
+                    </tr>`).join('');
+        }
+
+        function logout() { window.location.href = "auth.html"; }
+        start();
+    </script>
+</body>
+</html>
